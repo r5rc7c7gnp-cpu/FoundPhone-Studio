@@ -9,6 +9,15 @@ import "./player.css";
 const localKey = "foundphone-private-story-v1";
 const maxBytes = 2 * 1024 * 1024;
 
+function parseLocalStory(text: string) {
+  const raw: unknown = JSON.parse(text);
+  if (raw && typeof raw === "object" && "installedApps" in raw && Array.isArray(raw.installedApps) && "content" in raw && raw.content && typeof raw.content === "object" && "muse" in raw.content) {
+    const apps: unknown[] = raw.installedApps;
+    if (!apps.some(a => a === "muse" || (a && typeof a === "object" && "id" in a && a.id === "muse"))) apps.push({ id: "muse", name: "MUSE", installed: true, visible: true, dock: false, folder: "", icon: "" });
+  }
+  return compileStory(raw);
+}
+
 function StoryPlayer() {
   const [work, setWork] = useState<Work | null>(null);
   const [privateWork, setPrivateWork] = useState<Work | null>(null);
@@ -20,7 +29,7 @@ function StoryPlayer() {
     const abort = new AbortController();
     try {
       const stored = localStorage.getItem(localKey);
-      if (stored) setPrivateWork(compileStory(JSON.parse(stored)).work);
+      if (stored) setPrivateWork(parseLocalStory(stored).work);
     } catch {
       setNotice("저장된 파일을 읽지 못했습니다. 원본 JSON을 다시 가져오세요.");
     }
@@ -44,13 +53,16 @@ function StoryPlayer() {
   }, []);
   const active = privateWork || work;
   useEffect(() => {
-    if (active) document.title = active.title;
+    if (active) {
+      document.title = active.title;
+      document.documentElement.lang = "ko-KR";
+    }
   }, [active]);
   async function importFile(selected: File) {
     try {
       if (selected.size > maxBytes) throw Error("파일 크기는 2MB 이하여야 합니다.");
       const raw = await selected.text();
-      const { story, work: compiled } = compileStory(JSON.parse(raw));
+      const { story, work: compiled } = parseLocalStory(raw);
       if (compiled.id === work?.id || ["blank-phone", "ui-test-phone-v2", "dream-phone-ko-demo"].includes(compiled.id))
         throw Error("개인 이야기에는 별도의 ID가 필요합니다.");
       if (privateWork?.id === compiled.id) {
