@@ -148,7 +148,15 @@ export function useDeviceLayout(authored: Work, creator = false) {
       }
     }),
     [error, setError] = useState("");
-  const layout = stored.workId === base.id ? stored : defaultLayout(base);
+  const layout = useMemo(() => {
+    if (stored.workId !== base.id) return defaultLayout(base);
+    const next = structuredClone(stored);
+    for (const a of base.apps) {
+      const previous = next.apps.find(x => x.id === a.id);
+      if (!previous) next.apps.push(a);
+    }
+    return next;
+  }, [stored, base]);
   useEffect(() => {
     if (creator) return;
     try {
