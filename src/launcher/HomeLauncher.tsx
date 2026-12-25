@@ -64,18 +64,19 @@ function WidgetFace({
 }) {
   const date = new Date((work.phone.date || "2026-10-25") + "T12:00:00Z");
   const weather = work.data.weather?.[0];
+  const korean = work.id === "dream-phone-ko-demo";
   return (
     <div className={"widget-face widget-" + widget.type}>
       {widget.type === "calendar" ? (
         <>
           <span className="widget-red">
-            {new Intl.DateTimeFormat("zh-CN", {
+            {new Intl.DateTimeFormat(korean ? "ko-KR" : "zh-CN", {
               weekday: "long",
               timeZone: "UTC",
             }).format(date)}
           </span>
           <b className="widget-day">{date.getUTCDate()}</b>
-          <small>{work.data.calendar?.[0]?.title || "今天没有日程"}</small>
+          {korean ? (work.data.calendar || []).filter(i => !i.hidden && !i.password && i.time.startsWith(work.phone.date)).slice(0, 2).map(i => <small key={i.id}>{i.time.slice(-5)} {i.title}</small>) : <small>{work.data.calendar?.[0]?.title || "今天没有日程"}</small>}
         </>
       ) : widget.type === "clock" ? (
         <>
@@ -85,10 +86,11 @@ function WidgetFace({
         </>
       ) : widget.type === "weather" ? (
         <>
-          <small>{weather?.title || "未添加城市"}</small>
+          <small>{weather?.title || (korean ? "도시 없음" : "未添加城市")}</small>
           <b>{weather?.meta.temperature || "—"}°</b>
           <CloudSun size={27} />
-          <small>{weather?.meta.condition || "暂无天气数据"}</small>
+          <small>{weather?.meta.condition || (korean ? "날씨 정보 없음" : "暂无天气数据")}</small>
+          {korean && weather && <small>최고 {weather.meta.high || "—"}° 최저 {weather.meta.low || "—"}°</small>}
         </>
       ) : widget.type === "notes" ? (
         <>
@@ -607,7 +609,7 @@ export function HomeLauncher(p: Props) {
         )}
         <button className="home-search" onClick={p.search}>
           <Search size={12} />
-          搜索
+          {p.work.id === "dream-phone-ko-demo" ? "검색" : "搜索"}
         </button>
       </div>
       <div data-drop-zone="dock">
