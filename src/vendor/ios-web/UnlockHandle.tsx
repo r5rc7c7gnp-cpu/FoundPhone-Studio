@@ -5,12 +5,12 @@
  */
 import { useState } from "react";
 import { motion } from "motion/react";
-export function UnlockHandle({ onUnlock }: { onUnlock: () => void }) {
+export function UnlockHandle({ onUnlock, korean = false }: { onUnlock: () => void; korean?: boolean }) {
   const [swipeProgress, setSwipeProgress] = useState(0);
   return (
     <motion.button
       className="unlock-btn swipe-unlock"
-      aria-label="轻触解锁"
+      aria-label={korean ? "탭하여 잠금 해제" : "轻触解锁"}
       drag="y"
       dragConstraints={{ top: 0, bottom: 0 }}
       dragElastic={0.1}
@@ -24,7 +24,7 @@ export function UnlockHandle({ onUnlock }: { onUnlock: () => void }) {
       onClick={onUnlock}
       style={{ opacity: 1 - swipeProgress * 0.5 }}
     >
-      向上轻扫以打开
+      {korean ? "위로 쓸어올려서 열기" : "向上轻扫以打开"}
     </motion.button>
   );
 }
