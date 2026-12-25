@@ -81,6 +81,7 @@ export function DeviceLock({
   onCamera: () => void;
   onLight: () => void;
 }) {
+  const korean = work.id === "dream-phone-ko-demo";
   const [code, setCode] = useState("");
   useEffect(() => {
     if (error) setCode("");
@@ -113,7 +114,7 @@ export function DeviceLock({
           <div className="lock-clock-block">
             <LockKeyhole size={18} />
             <p>
-              {new Intl.DateTimeFormat("zh-CN", {
+              {new Intl.DateTimeFormat(korean ? "ko-KR" : "zh-CN", {
                 month: "long",
                 day: "numeric",
                 weekday: "long",
@@ -135,10 +136,10 @@ export function DeviceLock({
               />
             )}
           </div>
-          <UnlockHandle onUnlock={open} />
+          <UnlockHandle onUnlock={open} korean={korean} />
 
           <div className="lock-tools">
-            <button onClick={onLight} aria-label="手电筒">
+            <button onClick={onLight} aria-label={korean ? "손전등" : "手电筒"}>
               <Flashlight size={23} />
             </button>
             <button
@@ -146,7 +147,7 @@ export function DeviceLock({
               disabled={
                 !work.apps.some((a) => a.installed && a.id === "camera")
               }
-              aria-label="相机"
+              aria-label={korean ? "카메라" : "相机"}
             >
               <Camera size={25} />
             </button>
@@ -155,7 +156,7 @@ export function DeviceLock({
       ) : (
         <div className="device-passcode">
           <LockKeyhole size={22} />
-          <h2>输入密码</h2>
+          <h2>{korean ? "암호 입력" : "输入密码"}</h2>
           <div
             className={"passcode-dots " + (error ? "pin-shake" : "")}
             aria-label={"已输入" + code.length + "位密码"}
