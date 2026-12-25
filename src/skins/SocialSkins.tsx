@@ -663,3 +663,24 @@ export function SnapchatSkin(p: Props) {
 function ImageIcon() {
   return <Grid />;
 }
+
+export function MuseSkin(p: Props) {
+  return (
+    <div className="catalog-skin threads-ui">
+      <Header p={p} />
+      <div className="catalog-scroll">
+        {p.items.map(i => (
+          <article className="weibo-post" key={i.id}>
+            <PostHeader p={p} item={i} />
+            <button className="social-body" onClick={() => p.onItem(i)}>
+              <p>{i.body}</p>
+              {i.media && <Media item={i} />}
+            </button>
+            <Actions p={p} item={i} />
+          </article>
+        ))}
+        <Empty items={p.items} label="아직 게시물이 없습니다." />
+      </div>
+    </div>
+  );
+}
