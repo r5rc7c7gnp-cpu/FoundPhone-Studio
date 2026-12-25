@@ -26,3 +26,11 @@
 .private-story-tools button { border: 1px solid #aaa; background: #fff; color: #222; border-radius: 9px; padding: 7px 10px; cursor: pointer; }
 .private-story-tools section { width: min(320px, calc(100vw - 20px)); background: #fff; color: #222; padding: 14px; border-radius: 12px; box-shadow: 0 8px 28px #0006; margin-top: 6px; display: grid; gap: 8px; }
 .private-story-tools p { margin: 0; overflow-wrap: anywhere; line-height: 1.5; }
+
+.local-editor-overlay { position: fixed; inset: 0; z-index: 2000; background: #0008; display: grid; place-items: center; padding: 12px; }
+.local-editor { background: white; color: #222; border-radius: 16px; width: min(430px, 100%); max-height: 88dvh; overflow: auto; padding: 16px; display: grid; gap: 10px; font: 14px system-ui,sans-serif; }
+.local-editor header { display:flex; justify-content:space-between; align-items:center; }
+.local-editor label { display:grid; gap:4px; }
+.local-editor input,.local-editor select,.local-editor textarea,.local-editor button { font:inherit; border:1px solid #aaa; border-radius:8px; padding:9px; color:#222; background:white; min-width:0; }
+.local-editor img { max-width:100%; max-height:150px; object-fit:contain; }
+.local-editor button { cursor:pointer; }
