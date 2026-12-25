@@ -65,8 +65,11 @@ export function defaultLayout(input: Work): DeviceLayout {
           ? { ...a, installed: true, visible: true, folder: "", dock: false }
           : a,
       ),
-    widgets: [],
-    order: [],
+    widgets: w.id === "dream-phone-ko-demo" ? [
+      { id: "widget-demo-weather", type: "weather", size: "small" },
+      { id: "widget-demo-calendar", type: "calendar", size: "small" },
+    ] : [],
+    order: w.id === "dream-phone-ko-demo" ? ["widget-demo-weather", "widget-demo-calendar"] : [],
     cleared: [],
     positions: {},
   };
