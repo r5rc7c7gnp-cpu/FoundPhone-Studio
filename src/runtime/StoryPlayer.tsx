@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Phone } from "../Phone";
 import { validateWork, type Work } from "../schema";
+import { db } from "../persistence";
+import { LocalEditor } from "./LocalEditor";
 import { compileStory } from "../story-engine/compiler";
 import "../styles.css";
 import "./player.css";
@@ -24,6 +26,9 @@ function StoryPlayer() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [menu, setMenu] = useState(false);
+  const [editor, setEditor] = useState("");
+  const [edited, setEdited] = useState<Work | null>(null);
+  const [loadedKey, setLoadedKey] = useState("");
   const file = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const abort = new AbortController();
@@ -51,7 +56,28 @@ function StoryPlayer() {
       });
     return () => abort.abort();
   }, []);
-  const active = privateWork || work;
+  const base = privateWork || work;
+  const baseKey = base ? base.id + ":" + base.updatedAt : "";
+  useEffect(() => {
+    let alive = true;
+    if (!baseKey) return;
+    void db.works.get(baseKey).then(value => {
+      if (!alive) return;
+      setEdited(value ? validateWork({ ...value, id: base!.id }) : null);
+      setLoadedKey(baseKey);
+    }).catch(() => {
+      if (alive) { setNotice("无法读取本地编辑存档"); setLoadedKey(baseKey); }
+    });
+    return () => { alive = false; };
+  }, [baseKey, base]);
+  const active = loadedKey === baseKey ? edited || base : null;
+  async function saveEdit(next: Work) {
+    if (!baseKey || next.id !== base?.id) throw Error("剧情已切换");
+    const validated = validateWork(next);
+    await db.works.put({ ...validated, id: baseKey });
+    setEdited(validated);
+    setNotice("已保存到本机");
+  }
   useEffect(() => {
     if (active) {
       document.title = active.title;
@@ -80,7 +106,8 @@ function StoryPlayer() {
   }
   return (
     <main className="story-runtime">
-      {active ? <Phone key={active.id + ":" + active.updatedAt} work={active} /> : <p role="status">{error || "휴대전화 여는 중…"}</p>}
+      {active ? <Phone key={active.id + ":" + active.updatedAt} work={active} onAdd={app => setEditor(app)} /> : <p role="status">{error || "휴대전화 여는 중…"}</p>}
+      {active && editor && <LocalEditor work={active} initialApp={editor} onSave={saveEdit} onClose={() => setEditor("")} />}
       <div className="private-story-tools">
         <button type="button" aria-expanded={menu} onClick={() => setMenu(!menu)}>이야기 · 剧情</button>
         {menu && <section aria-label="本地剧情管理">
@@ -92,6 +119,7 @@ function StoryPlayer() {
             if (selected) void importFile(selected);
           }} />
           <button type="button" onClick={() => file.current?.click()}>导入 / 更新 JSON</button>
+          {active && <button type="button" onClick={() => { setEditor("contacts"); setMenu(false); }}>编辑人物 / 发布动态 / 照片</button>}
           {privateWork && <button type="button" onClick={() => {
             if (!window.confirm("移除本地剧情文件并返回演示？已有游戏存档不会自动删除。")) return;
             localStorage.removeItem(localKey);
