@@ -219,7 +219,7 @@ export function MymyKakao(p: SkinProps) {
                 >
                   <Search size={21} />
                 </button>
-                {p.creator && (
+                {(
                   <button aria-label="新增内容" onClick={p.onAdd}>
                     <Plus />
                   </button>
@@ -445,6 +445,7 @@ export function MymyInstagram(p: SkinProps) {
           <span className="igl2">
             {selected ? "帖子" : tab === "主页" ? "Instagram" : tab}
           </span>
+          <button aria-label="게시물 추가" onClick={p.onAdd}><Plus /></button>
           <button aria-label="打开私信" onClick={() => setTab("私信")}>
             <Send />
           </button>
@@ -674,7 +675,7 @@ export function MymyX(p: SkinProps) {
             <button
               className={t === tab ? "on" : ""}
               key={t}
-              onClick={() => setTab(t)}
+              onClick={() => t === "添加 +" ? p.onAdd() : setTab(t)}
             >
               {t}
             </button>
