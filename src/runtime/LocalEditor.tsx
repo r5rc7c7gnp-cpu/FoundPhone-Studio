@@ -49,6 +49,12 @@ export function LocalEditor({work, initialApp, onSave, onClose}: {
         next.data[app]=id?rows.map(i=>i.id===id?item:i):[...rows,item];
         const config=next.apps.find(a=>a.id===app);
         if(config && !config.installed) {config.installed=true;config.visible=true;}
+        for(const a of next.apps.filter(a=>a.installed && a.visible)) {
+          const before=work.apps.find(x=>x.id===a.id);
+          if(before?.installed) continue;
+          const key="foundphone-layout-v1:"+work.id;
+          try { const raw=localStorage.getItem(key); if(raw) {const layout=JSON.parse(raw); if(Array.isArray(layout.apps)) {layout.apps=layout.apps.map((x: {id:string})=>x.id===a.id?{...x,installed:true,visible:true}:x);localStorage.setItem(key,JSON.stringify(layout));}} } catch { /* editor data still saved */ }
+        }
         if(app==="contacts"&&!old) {
           const chat=next.apps.find(a=>a.id==="kakao");
           if(chat){chat.installed=true;chat.visible=true;}
