@@ -668,6 +668,7 @@ export function MuseSkin(p: Props) {
   return (
     <div className="catalog-skin threads-ui">
       <Header p={p} />
+      <button onClick={p.onAdd}>새 게시물 +</button>
       <div className="catalog-scroll">
         {p.items.map(i => (
           <article className="weibo-post" key={i.id}>
