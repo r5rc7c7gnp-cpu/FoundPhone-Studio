@@ -76,7 +76,7 @@ function WidgetFace({
             }).format(date)}
           </span>
           <b className="widget-day">{date.getUTCDate()}</b>
-          {korean ? (work.data.calendar || []).filter(i => !i.hidden && !i.password && i.time.startsWith(work.phone.date)).slice(0, 2).map(i => <small key={i.id}>{i.time.slice(-5)} {i.title}</small>) : <small>{work.data.calendar?.[0]?.title || "今天没有日程"}</small>}
+          {korean ? (work.data.calendar || []).filter(i => !i.hidden && !i.password && i.time.startsWith(work.phone.date || "2026-10-25")).slice(0, 2).map(i => <small key={i.id}>{i.time.slice(-5)} {i.title}</small>) : <small>{work.data.calendar?.[0]?.title || "今天没有日程"}</small>}
         </>
       ) : widget.type === "clock" ? (
         <>
