@@ -1,14 +1,29 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Phone } from "../Phone";
 import { validateWork, type Work } from "../schema";
+import { compileStory } from "../story-engine/compiler";
 import "../styles.css";
 import "./player.css";
+
+const localKey = "foundphone-private-story-v1";
+const maxBytes = 2 * 1024 * 1024;
+
 function StoryPlayer() {
-  const [work, setWork] = useState<Work | null>(null),
-    [error, setError] = useState("");
+  const [work, setWork] = useState<Work | null>(null);
+  const [privateWork, setPrivateWork] = useState<Work | null>(null);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [menu, setMenu] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const abort = new AbortController();
+    try {
+      const stored = localStorage.getItem(localKey);
+      if (stored) setPrivateWork(compileStory(JSON.parse(stored)).work);
+    } catch {
+      setNotice("저장된 파일을 읽지 못했습니다. 원본 JSON을 다시 가져오세요.");
+    }
     fetch(
       new URLSearchParams(location.search).get("preview") === "test"
         ? "./test-work.json"
@@ -18,27 +33,63 @@ function StoryPlayer() {
       { signal: abort.signal },
     )
       .then((r) => {
-        if (!r.ok) throw Error("缺少作品文件，请运行 npm run story:build");
+        if (!r.ok) throw Error("기본 휴대전화를 열 수 없습니다.");
         return r.json();
       })
-      .then((x) => {
-        const w = validateWork(x);
-        document.title =
-          w.title === "捡手机" ? "捡手机" : w.title + " · 捡手机";
-        setWork(w);
-      })
+      .then((x) => setWork(validateWork(x)))
       .catch((e) => {
         if (e.name !== "AbortError") setError(String(e));
       });
     return () => abort.abort();
   }, []);
+  const active = privateWork || work;
+  useEffect(() => {
+    if (active) document.title = active.title;
+  }, [active]);
+  async function importFile(selected: File) {
+    try {
+      if (selected.size > maxBytes) throw Error("파일 크기는 2MB 이하여야 합니다.");
+      const raw = await selected.text();
+      const { story, work: compiled } = compileStory(JSON.parse(raw));
+      if (compiled.id === work?.id || ["blank-phone", "ui-test-phone-v2", "dream-phone-ko-demo"].includes(compiled.id))
+        throw Error("개인 이야기에는 별도의 ID가 필요합니다.");
+      if (privateWork?.id === compiled.id) {
+        if (compiled.updatedAt <= privateWork.updatedAt)
+          throw Error("새 버전의 revision을 높여 주세요.");
+        if (!window.confirm("새 이야기 버전으로 교체할까요? 이 버전의 플레이 진행은 초기화될 수 있습니다. 원본 JSON을 보관하세요.")) return;
+      } else if (privateWork && !window.confirm("다른 이야기로 교체할까요? 원본 JSON을 보관하세요.")) return;
+      localStorage.setItem(localKey, JSON.stringify(story));
+      setPrivateWork(compiled);
+      setNotice("가져오기 완료 · 이 브라우저에만 저장됨");
+      setMenu(false);
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : String(e));
+    }
+  }
   return (
     <main className="story-runtime">
-      {work ? (
-        <Phone work={work} />
-      ) : (
-        <p role="status">{error || "正在打开手机…"}</p>
-      )}
+      {active ? <Phone key={active.id + ":" + active.updatedAt} work={active} /> : <p role="status">{error || "휴대전화 여는 중…"}</p>}
+      <div className="private-story-tools">
+        <button type="button" aria-expanded={menu} onClick={() => setMenu(!menu)}>이야기 · 剧情</button>
+        {menu && <section aria-label="本地剧情管理">
+          <strong>本地剧情 · 로컬 이야기</strong>
+          <p>选择 JSON 文件，仅在此浏览器读取及保存，不上传服务器。浏览器清理数据后可能丢失，请保留原始文件。</p>
+          <input ref={file} type="file" accept=".json,application/json" hidden onChange={(e) => {
+            const selected = e.currentTarget.files?.[0];
+            e.currentTarget.value = "";
+            if (selected) void importFile(selected);
+          }} />
+          <button type="button" onClick={() => file.current?.click()}>导入 / 更新 JSON</button>
+          {privateWork && <button type="button" onClick={() => {
+            if (!window.confirm("移除本地剧情文件并返回演示？已有游戏存档不会自动删除。")) return;
+            localStorage.removeItem(localKey);
+            setPrivateWork(null);
+            setNotice("已返回演示。");
+          }}>返回公开演示</button>}
+          <p role="status">{notice}</p>
+          <button type="button" onClick={() => setMenu(false)}>关闭</button>
+        </section>}
+      </div>
     </main>
   );
 }
